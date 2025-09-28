@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Mulhem — Neon Mega Dashboard (Final)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  /* Dark (default) */
+  --bg:#0b0f1c; --bg2:#1a1630;
+  --panel:#151a2c; --stroke:rgba(255,255,255,.12);
+  --txt:#eef2ff; --muted:#9aa4c7;
+  --vio:#8a5bff; --blue:#4cc3ff; --pink:#ff5ea9; --cy:#46e2c9; --orange:#ff9e6e;
+  --rad:18px; --shadow:0 18px 40px rgba(0,0,0,.45);
+}
+html.light{
+  /* Light theme variables */
+  --bg:#f6f7fb; --bg2:#ffffff;
+  --panel:#ffffff; --stroke:rgba(0,0,0,.12);
+  --txt:#101323; --muted:#5a627a;
+  /* النيون نفسه يبقى لكن يبان أوضح على الأبيض */
+}
+*{box-sizing:border-box} html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Arial}
+body{background:
+  radial-gradient(1200px 600px at 100% 0%, #311d66 0%, transparent 60%),
+  radial-gradient(1000px 800px at 0% 100%, #1b3b75 0%, transparent 60%),
+  linear-gradient(180deg,var(--bg),var(--bg2));
+  color:var(--txt); overflow-x:hidden}
+html.light body{background:linear-gradient(180deg,var(--bg),var(--bg2));}
+a{color:inherit;text-decoration:none}
+
+/* Topbar */
+.topbar{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,0));backdrop-filter:blur(10px);border-bottom:1px solid var(--stroke)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--vio))}
+.title{font-weight:900}
+.badge{display:inline-block;padding:6px 10px;border:1px solid var(--stroke);border-radius:999px;background:rgba(255,255,255,.06)}
+.actions{display:flex;gap:8px}
+.btn{border:1px solid var(--stroke);background:rgba(255,255,255,.06);color:var(--txt);padding:10px 14px;border-radius:999px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.ghost{background:transparent}
+.upl input{display:none}
+
+/* Shell */
+.layout{display:grid;grid-template-columns:260px 1fr;gap:18px;padding:18px}
+.sidebar{position:sticky;top:72px;height:calc(100dvh - 90px);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid var(--stroke);border-radius:var(--rad);box-shadow:var(--shadow);padding:12px;display:flex;flex-direction:column}
+.menu a{display:block;padding:12px;border-radius:12px;border:1px solid transparent}
+.menu a:hover{background:rgba(255,255,255,.06)}
+.menu a.active{background:rgba(255,255,255,.10);border-color:var(--stroke)}
+.sidefoot{margin-top:auto;color:var(--muted);font-size:.9rem}
+
+.content{min-height:70dvh}
+.page{display:none;animation:fade .35s ease} .page.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.grid{display:grid;gap:16px}
+.grid.two{grid-template-columns:1fr 1fr} .grid.three{grid-template-columns:1fr 1fr 1fr}
+.kpis{grid-template-columns:repeat(4,1fr)}
+
+.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid var(--stroke);border-radius:var(--rad);box-shadow:var(--shadow);padding:14px}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.kpi .k-title{color:var(--muted)} .kpi .k-val{font-size:2.2rem;font-weight:800}
+.kpi .k-sub{color:var(--muted);font-size:.92rem}
+
+.list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.list li{padding:10px;border:1px dashed var(--stroke);border-radius:12px;background:rgba(0,0,0,.08)}
+.ring{position:relative;width:130px;margin:6px auto} .ring-label{position:absolute;inset:0;display:grid;place-items:center;font-weight:900}
+
+/* Skills */
+.skills-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.skill{padding:12px;border:1px solid var(--stroke);border-radius:14px;background:rgba(255,255,255,.04)}
+.skill .row{display:flex;justify-content:space-between;align-items:center}
+.progress{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
+.progress>span{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--vio))}
+.tag{padding:2px 8px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.06)}
+
+/* Timeline */
+.timeline{display:grid;gap:10px}
+.tl{display:grid;grid-template-columns:120px 1fr;gap:12px}
+.tl .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.tl .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--pink))}
+
+/* Goals */
+.goals-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.goal{padding:12px;border:1px solid var(--stroke);border-radius:14px;background:rgba(255,255,255,.04)}
+.goal .row{display:flex;justify-content:space-between;align-items:center}
+
+/* Kanban */
+.kanban{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.col-head{color:var(--muted);font-weight:800}
+.col-body{min-height:260px;border:1px dashed var(--stroke);border-radius:14px;padding:10px;background:rgba(255,255,255,.04)}
+.card-proj{padding:10px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.06);cursor:grab}
+.card-proj .meta{color:var(--muted);font-size:.9rem;margin-top:4px}
+
+/* Activity */
+.activity-list{display:flex;flex-direction:column;gap:10px}
+.activity-item{padding:12px;border-radius:12px;border:1px dashed var(--stroke);background:rgba(0,0,0,.08)}
+.notes{display:flex;flex-direction:column;gap:8px}
+.note{padding:10px;border:1px dashed var(--stroke);border-radius:12px;background:rgba(255,255,255,.06)}
+
+/* Responsive */
+@media (max-width:1100px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto}
+  .grid.two{grid-template-columns:1fr}
+  .grid.three{grid-template-columns:1fr}
+  .skills-grid,.goals-grid{grid-template-columns:1fr 1fr}
+  .kanban{grid-template-columns:1fr}
+}
+@media (max-width:700px){
+  .skills-grid,.goals-grid{grid-template-columns:1fr}
+}
+
+/* Modal (custom) */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:100}
+.modal.show{display:block}
+.modal-card{max-width:520px;width:96%;margin:8dvh auto;background:var(--panel);border:1px solid var(--stroke);border-radius:16px;box-shadow:var(--shadow);padding:14px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.modal form label{display:block;margin:.4rem 0 .2rem}
+.modal form input, .modal form select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--stroke);background:rgba(255,255,255,.06);color:var(--txt)}
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><div class="logo-dot"></div><div class="title">مُلهم | MULHEM</div><span class="badge">Neon Pro</span></div>
+    <div class="actions">
+      <button id="toggleTheme" class="btn">Light/Dark</button>
+      <button id="exportJson" class="btn">تصدير</button>
+      <label class="btn upl">استيراد <input id="importJson" type="file" accept="application/json"></label>
+    </div>
+  </div>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <nav class="menu" id="menu">
+        <a href="#/overview" class="active">نظرة عامة</a>
+        <a href="#/skills">المهارات</a>
+        <a href="#/timeline">الخط الزمني</a>
+        <a href="#/goals">الأهداف</a>
+        <a href="#/projects">المشاريع (كانبان)</a>
+        <a href="#/activity">دفتر النشاط</a>
+        <a href="#/analytics">التحليلات</a>
+        <a href="#/settings">الإعدادات</a>
+      </nav>
+      <div class="sidefoot">© Mulhem Studio</div>
+    </aside>
+
+    <section class="content">
+      <!-- OVERVIEW -->
+      <section id="page-overview" class="page show">
+        <div class="grid kpis">
+          <div class="card kpi"><div class="k-title">إجمالي المهارات</div><div class="k-val" id="kSkills">—</div><div class="k-sub"><span id="kSkillsDone">—</span> مكتملة / <span id="kSkillsTotal">—</span></div></div>
+          <div class="card kpi"><div class="k-title">متوسط التقدم</div><div class="ring"><canvas id="avgRing" height="130"></canvas><div class="ring-label" id="avgLabel">—</div></div></div>
+          <div class="card kpi"><div class="k-title">المشاريع</div><div class="k-val"><span id="kPDone">0</span>/<span id="kPAll">0</span></div><div class="k-sub">منجز/الكل</div></div>
+          <div class="card kpi"><div class="k-title">أهداف الشهر</div><div class="k-val" id="kGoals">0</div><div class="k-sub">مكتمل: <span id="kGoalsDone">0</span></div></div>
+        </div>
+
+        <div class="grid two">
+          <div class="card"><div class="card-head"><h3>منحنى التقدم الأسبوعي</h3></div><canvas id="weeklyLine" height="140"></canvas></div>
+          <div class="card"><div class="card-head"><h3>توزيع الجهد حسب التصنيف</h3></div><canvas id="skillDonut" height="140"></canvas></div>
+        </div>
+
+        <div class="grid three">
+          <div class="card"><div class="card-head"><h3>تقدّم كل مهارة</h3></div><canvas id="skillBar" height="160"></canvas></div>
+          <div class="card list"><div class="card-head"><h3>أحدث النشاط</h3><button id="addActivityQuick" class="btn ghost">+ إضافة</button></div><ul id="feed"></ul></div>
+          <div class="card"><div class="card-head"><h3>ملاحظات</h3><button id="addNote" class="btn ghost">+ إضافة</button></div><div id="notes" class="notes"></div></div>
+        </div>
+      </section>
+
+      <!-- SKILLS -->
+      <section id="page-skills" class="page">
+        <div class="card-head"><h2>المهارات</h2><button id="btnAddSkill" class="btn">+ مهارة</button></div>
+        <div id="skillsGrid" class="skills-grid"></div>
+      </section>
+
+      <!-- TIMELINE -->
+      <section id="page-timeline" class="page">
+        <h2>الخط الزمني</h2>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <!-- GOALS -->
+      <section id="page-goals" class="page">
+        <div class="card-head"><h2>الأهداف</h2><button id="btnAddGoal" class="btn">+ هدف</button></div>
+        <div id="goalsGrid" class="goals-grid"></div>
+      </section>
+
+      <!-- PROJECTS -->
+      <section id="page-projects" class="page">
+        <div class="card-head">
+          <h2>المشاريع (كانبان)</h2>
+          <div class="row"><input id="projSearch" placeholder="ابحث..." style="padding:10px;border-radius:10px;border:1px solid var(--stroke);background:rgba(255,255,255,.06);color:var(--txt)"/><button id="btnAddProject" class="btn">+ مشروع</button></div>
+        </div>
+        <div class="kanban">
+          <div class="col"><div class="col-head">مخطط</div><div id="col-planned" class="col-body droppable"></div></div>
+          <div class="col"><div class="col-head">جاري</div><div id="col-active" class="col-body droppable"></div></div>
+          <div class="col"><div class="col-head">منجز</div><div id="col-done" class="col-body droppable"></div></div>
+        </div>
+      </section>
+
+      <!-- ACTIVITY -->
+      <section id="page-activity" class="page">
+        <div class="card-head"><h2>دفتر النشاط</h2><button id="btnAddActivity" class="btn">+ إضافة</button></div>
+        <div id="activityList" class="activity-list"></div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section id="page-analytics" class="page">
+        <h2>التحليلات</h2>
+        <div class="grid two">
+          <div class="card"><div class="card-head"><h3>ساعات الدراسة شهريًا</h3></div><canvas id="hoursMonthly" height="160"></canvas></div>
+          <div class="card"><div class="card-head"><h3>مقارنة المسارات</h3></div><canvas id="tracksRadar" height="160"></canvas></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="page-settings" class="page">
+        <h2>الإعدادات</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>ألوان النيون</h3>
+            <div class="row">
+              <label>Violet</label><input type="color" id="c1" value="#8a5bff">
+              <label>Blue</label><input type="color" id="c2" value="#4cc3ff">
+              <button id="applyBrand" class="btn">تطبيق</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>إعادة ضبط</h3>
+            <button id="resetData" class="btn">إرجاع بيانات افتراضية</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Modal (custom) -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">تحرير</h3>
+        <button id="modalClose" class="btn ghost">✕</button>
+      </div>
+      <form id="modalForm"></form>
+    </div>
+  </div>
+
+<script>
+/* ================= DATA ================= */
+const KEY='mulhem_neon_dashboard_v6';
+const defaults={
+  skills:[
+    {name:'HTML + CSS', progress:100, cat:'Web'},
+    {name:'UI', progress:100, cat:'Design'},
+    {name:'UX', progress:100, cat:'Design'},
+    {name:'Python 101', progress:100, cat:'AI'},
+    {name:'JavaScript', progress:50, cat:'Web'},
+    {name:'Python 102', progress:50, cat:'AI'},
+    {name:'SQL', progress:0, cat:'Data'},
+    {name:'Data Analysis', progress:0, cat:'Data'},
+    {name:'Machine Learning', progress:0, cat:'AI'}
+  ],
+  weekly:[1,3,4,6,5,7,4],
+  projects:[
+    {id:id(), title:'مولد السيرة PDF', tech:'Python + Streamlit', col:'done'},
+    {id:id(), title:'قاموس إنجليزي تفاعلي', tech:'HTML/CSS/JS', col:'active'},
+    {id:id(), title:'منظم المصروف الذكي', tech:'PWA + IndexedDB', col:'planned'}
+  ],
+  goals:[
+    {id:id(), title:'إنهاء JS 70%', due:'هذا الشهر', done:false},
+    {id:id(), title:'بدء SQL أساسيات', due:'هذا الشهر', done:false},
+    {id:id(), title:'رفع مشروعين للبروفايل', due:'هذا الشهر', done:false},
+    {id:id(), title:'إنهاء Python 102', due:'الشهر القادم', done:false}
+  ],
+  activity:['إنهاء 10% من Python 102 — Classes','مراجعة Wireframe للبورتفوليو','قراءة: SQL Joins — ملاحظات'],
+  notes:['التركيز هذا الأسبوع: JavaScript + SQL'],
+  brand:{vio:'#8a5bff', blue:'#4cc3ff'},
+  theme:'dark' // 'dark' | 'light'
+};
+let data = load() || defaults;
+
+/* ================= HELPERS ================= */
+const $=(s,p=document)=>p.querySelector(s), $$=(s,p=document)=>[...p.querySelectorAll(s)];
+function id(){return Math.random().toString(36).slice(2,10)}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){ console.warn('localStorage blocked', e); } }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null } }
+function esc(s=''){return s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function grad(){const g=document.createElement('canvas').getContext('2d').createLinearGradient(0,0,180,0);g.addColorStop(0,css('--vio'));g.addColorStop(1,css('--blue'));return g}
+
+/* === NEW: reactive weekly/analytics to activity === */
+function bumpWeekly(n=1){
+  const i = new Date().getDay(); // 0..6 (Sun..Sat)
+  const idx = (i===0)?6:i-1;     // Monday-first
+  data.weekly[idx] = Math.max(0, (data.weekly?.[idx]||0) + n);
+  save();
+}
+function hoursFromActivity(){
+  const arr = Array(12).fill(0);
+  const m = new Date().getMonth();
+  arr[m] = (data.activity?.length || 0); // simple: 1 activity = 1 hour
+  return arr;
+}
+
+/* ================= THEME & BRAND ================= */
+function applyThemeFromData(){
+  document.documentElement.classList.toggle('light', data.theme==='light');
+}
+function applyBrandFromData(){
+  document.documentElement.style.setProperty('--vio', data.brand?.vio || '#8a5bff');
+  document.documentElement.style.setProperty('--blue', data.brand?.blue || '#4cc3ff');
+  const c1=$('#c1'), c2=$('#c2'); if(c1) c1.value=data.brand?.vio||'#8a5bff'; if(c2) c2.value=data.brand?.blue||'#4cc3ff';
+}
+
+/* ================= MODAL (custom) ================= */
+let modalSave = null;
+function openModal(title, formHTML, onSave){
+  $('#modalTitle').textContent = title;
+  const form = $('#modalForm');
+  form.innerHTML = formHTML + `<div class="modal-actions">
+    <button type="button" class="btn ghost" id="modalCancel">إلغاء</button>
+    <button type="submit" class="btn">حفظ</button>
+  </div>`;
+  modalSave = onSave;
+  $('#modal').classList.add('show');
+  $('#modalCancel').onclick = closeModal;
+}
+function closeModal(){ $('#modal').classList.remove('show'); }
+$('#modalClose').onclick = closeModal;
+$('#modalForm').addEventListener('submit', (e)=>{ e.preventDefault(); if(modalSave) modalSave(); closeModal(); });
+
+/* ================= ROUTER ================= */
+function setRoute(hash){
+  const r=(hash||'#/overview').replace('#/','');
+  $$('.menu a').forEach(a=>a.classList.toggle('active', a.getAttribute('href')===`#/${r}`));
+  $$('.page').forEach(p=>p.classList.remove('show'));
+  const page=$(`#page-${r}`); if(page) page.classList.add('show');
+  if (r==='overview') buildOverview();
+  if (r==='skills') buildSkills();
+  if (r==='timeline') buildTimeline();
+  if (r==='goals') buildGoals();
+  if (r==='projects') buildProjects();
+  if (r==='activity') buildActivity();
+  if (r==='analytics') buildAnalytics();
+}
+addEventListener('hashchange',()=>setRoute(location.hash));
+
+/* ================= TOP ACTIONS ================= */
+$('#toggleTheme').onclick=()=>{
+  data.theme = (data.theme==='light' ? 'dark' : 'light');
+  applyThemeFromData(); save();
+};
+$('#exportJson').onclick=()=>{
+  // تصدير البيانات فقط (بدون أكواد)
+  const payload = {
+    skills:data.skills, projects:data.projects, goals:data.goals,
+    activity:data.activity, notes:data.notes, brand:data.brand, theme:data.theme,
+    weekly:data.weekly
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='mulhem-dashboard.json'; a.click();
+};
+$('#importJson').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{
+    const obj=JSON.parse(t);
+    if(obj.skills) data.skills=obj.skills;
+    if(obj.projects) data.projects=obj.projects;
+    if(obj.goals) data.goals=obj.goals;
+    if(obj.activity) data.activity=obj.activity;
+    if(obj.notes) data.notes=obj.notes;
+    if(obj.brand) data.brand=obj.brand;
+    if(obj.theme) data.theme=obj.theme;
+    if(obj.weekly) data.weekly=obj.weekly;
+    save(); applyBrandFromData(); applyThemeFromData(); initAll();
+  });
+};
+
+/* ================= OVERVIEW + CHARTS ================= */
+let ring,line,donut,bar,hoursMonthly,tracksRadar;
+function buildOverview(){
+  const total=data.skills.length, done=data.skills.filter(s=>s.progress===100).length;
+  $('#kSkills').textContent=total;$('#kSkillsDone').textContent=done;$('#kSkillsTotal').textContent=total;
+  const pAll=data.projects.length, pDone=data.projects.filter(p=>p.col==='done').length;
+  $('#kPAll').textContent=pAll;$('#kPDone').textContent=pDone;
+  const gAll=data.goals.length, gDone=data.goals.filter(g=>g.done).length;
+  $('#kGoals').textContent=gAll;$('#kGoalsDone').textContent=gDone;
+
+  const avg=Math.round(data.skills.reduce((a,s)=>a+s.progress,0)/Math.max(1,data.skills.length));
+  $('#avgLabel').textContent=avg+'%';
+
+  ring&&ring.destroy(); ring=new Chart($('#avgRing'),{type:'doughnut',
+    data:{datasets:[{data:[avg,100-avg],borderWidth:0,cutout:'76%',backgroundColor:[grad(),'rgba(0,0,0,.08)']}]},
+    options:{plugins:{legend:{display:false},tooltip:{enabled:false}}}
+  });
+
+  line&&line.destroy(); line=new Chart($('#weeklyLine'),{type:'line',
+    data:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[{data:data.weekly,tension:.4,fill:true,backgroundColor:'rgba(138,91,255,.25)',borderColor:grad()}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true}}}
+  });
+
+  donut&&donut.destroy(); const byCat={}; data.skills.forEach(s=>byCat[s.cat]=(byCat[s.cat]||0)+s.progress);
+  donut=new Chart($('#skillDonut'),{type:'doughnut',
+    data:{labels:Object.keys(byCat),datasets:[{data:Object.values(byCat),borderWidth:0,backgroundColor:[css('--vio'),css('--blue'),css('--pink'),css('--cy'),css('--orange')]}]},
+    options:{plugins:{legend:{display:true}}}
+  });
+
+  bar&&bar.destroy(); bar=new Chart($('#skillBar'),{type:'bar',
+    data:{labels:data.skills.map(s=>s.name),datasets:[{data:data.skills.map(s=>s.progress),backgroundColor:grad()}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}
+  });
+
+  const feed=$('#feed'); feed.innerHTML=''; data.activity.slice(0,8).forEach(t=>{const li=document.createElement('li');li.textContent=t;feed.appendChild(li);});
+  const notes=$('#notes'); notes.innerHTML=''; data.notes.forEach((t,i)=>notes.appendChild(noteEl(t,i)));
+}
+$('#addActivityQuick').onclick=()=>{const t=prompt('أضيفي نشاطًا:');if(!t)return;data.activity.unshift(t);bumpWeekly(1);save();buildOverview();buildAnalytics();};
+$('#addNote').onclick=()=>{const t=prompt('أضيفي ملاحظة:');if(!t)return;data.notes.unshift(t);save();buildOverview();};
+function noteEl(t,i){const el=document.createElement('div');el.className='note';el.innerHTML=`<div class="row"><strong>ملاحظة</strong><button class="btn ghost" data-i="${i}">حذف</button></div><div>${esc(t)}</div>`;el.querySelector('button').onclick=()=>{data.notes.splice(i,1);save();buildOverview();};return el;}
+
+/* ================= SKILLS ================= */
+function buildSkills(){
+  const grid=$('#skillsGrid');grid.innerHTML='';
+  data.skills.forEach((s,idx)=>{const card=document.createElement('div');card.className='skill';
+    card.innerHTML=`<div class="row"><strong>${esc(s.name)}</strong><span class="tag">${esc(s.cat)}</span></div>
+      <div class="progress"><span style="width:${s.progress}%"></span></div>
+      <div class="row" style="margin-top:6px"><small>${s.progress}%</small>
+        <div class="row"><button class="btn ghost" data-edit="${idx}">تعديل</button><button class="btn ghost" data-del="${idx}">حذف</button></div></div>`;
+    grid.appendChild(card);});
+  grid.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editSkill(+b.dataset.edit));
+  grid.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{data.skills.splice(+b.dataset.del,1);save();buildSkills();buildOverview();});
+}
+$('#btnAddSkill').onclick=()=>editSkill();
+function editSkill(i){
+  const s=i!=null?data.skills[i]:{name:'',progress:0,cat:'General'};
+  openModal(i!=null?'تعديل مهارة':'إضافة مهارة',
+    `<label>الاسم</label><input id="fName" value="${esc(s.name)}" required>
+     <label>النسبة (%)</label><input id="fProg" type="number" min="0" max="100" value="${s.progress}">
+     <label>التصنيف</label><input id="fCat" value="${esc(s.cat)}">`,
+    ()=>{const obj={name:$('#fName').value.trim(),progress:+$('#fProg').value,cat:$('#fCat').value.trim()||'General'};if(!obj.name)return;i!=null?data.skills[i]=obj:data.skills.push(obj);save();buildSkills();buildOverview();});
+}
+
+/* ================= TIMELINE ================= */
+function buildTimeline(){
+  const tl=$('#timeline'); tl.innerHTML='';
+  const items=[
+    {label:'HTML/CSS', pct:100, time:'منذ 3 أشهر'},
+    {label:'UI', pct:100, time:'منذ شهرين'},
+    {label:'UX', pct:100, time:'منذ شهرين'},
+    {label:'Python 101', pct:100, time:'منذ شهر'},
+    {label:'JavaScript', pct:50, time:'حاليًا'},
+    {label:'Python 102', pct:50, time:'حاليًا'},
+    {label:'SQL', pct:0, time:'قريبًا'},
+    {label:'Data Analysis', pct:0, time:'قريبًا'}
+  ];
+  items.forEach(i=>{const el=document.createElement('div');el.className='tl';el.innerHTML=`<div class="muted">${i.time}</div><div><div>${i.label}</div><div class="bar"><span style="width:${i.pct}%"></span></div></div>`;tl.appendChild(el);});
+}
+
+/* ================= GOALS ================= */
+function buildGoals(){
+  const g=$('#goalsGrid'); g.innerHTML='';
+  data.goals.forEach(o=>{const el=document.createElement('div');el.className='goal';
+    el.innerHTML=`<div class="row"><strong>${esc(o.title)}</strong>
+      <div class="row"><button class="btn ghost" data-done="${o.id}">${o.done?'↺':'✓'}</button><button class="btn ghost" data-edit="${o.id}">✎</button><button class="btn ghost" data-del="${o.id}">🗑</button></div></div>
+      <small class="muted">الموعد: ${esc(o.due)}</small>`;
+    g.appendChild(el);});
+  g.querySelectorAll('[data-done]').forEach(b=>b.onclick=()=>{const it=data.goals.find(x=>x.id===b.dataset.done);it.done=!it.done;save();buildGoals();buildOverview();});
+  g.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editGoal(b.dataset.edit));
+  g.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{data.goals=data.goals.filter(x=>x.id!==b.dataset.del);save();buildGoals();buildOverview();});
+}
+$('#btnAddGoal').onclick=()=>editGoal();
+function editGoal(idv){
+  const o=idv?data.goals.find(x=>x.id===idv):{id:id(),title:'',due:'',done:false};
+  openModal(idv?'تعديل هدف':'إضافة هدف',
+    `<label>العنوان</label><input id="gTitle" value="${esc(o.title)}" required>
+     <label>الموعد</label><input id="gDue" value="${esc(o.due)}">`,
+    ()=>{o.title=$('#gTitle').value.trim();o.due=$('#gDue').value.trim();if(!o.title)return;if(!idv)data.goals.push(o);save();buildGoals();buildOverview();});
+}
+
+/* ================= PROJECTS (KANBAN) ================= */
+function buildProjects(){
+  ['planned','active','done'].forEach(c=>{const box=$(`#col-${c}`);box.innerHTML='';data.projects.filter(p=>p.col===c && matchSearch(p)).forEach(p=>box.appendChild(projectCard(p)));});
+}
+$('#projSearch').oninput=buildProjects;
+$('#btnAddProject').onclick=()=>openModal('إضافة مشروع',
+  `<label>العنوان</label><input id="pTitle" required>
+   <label>التقنيات</label><input id="pTech">
+   <label>الحالة</label>
+   <select id="pCol">
+     <option value="planned" selected>مخطط</option>
+     <option value="active">جاري</option>
+     <option value="done">منجز</option>
+   </select>`,
+  ()=>{ 
+    const p={id:id(), title:$('#pTitle').value.trim(), tech:$('#pTech').value.trim(), col:$('#pCol').value};
+    if(!p.title) return;
+    data.projects.push(p); save();
+    const s=$('#projSearch'); if(s) s.value='';
+    buildProjects(); buildOverview();
+  }
+);
+function matchSearch(p){const q=($('#projSearch').value||'').toLowerCase();return !q||p.title.toLowerCase().includes(q)||(p.tech||'').toLowerCase().includes(q)}
+function projectCard(p){
+  const el=document.createElement('div'); el.className='card-proj'; el.draggable=true; el.dataset.id=p.id;
+  el.innerHTML=`<div class="row"><strong>${esc(p.title)}</strong><div class="row"><button class="btn ghost" data-e="${p.id}">✎</button><button class="btn ghost" data-d="${p.id}">🗑</button></div></div><div class="meta">${esc(p.tech||'—')}</div>`;
+  el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',p.id));
+  el.querySelector('[data-d]').onclick=()=>{data.projects=data.projects.filter(x=>x.id!==p.id); save(); buildProjects(); buildOverview();};
+  el.querySelector('[data-e]').onclick=()=>openModal('تعديل مشروع',
+    `<label>العنوان</label><input id="pTitle" value="${esc(p.title)}">
+     <label>التقنيات</label><input id="pTech" value="${esc(p.tech||'')}">
+     <label>الحالة</label><select id="pCol">
+       <option value="planned"${p.col==='planned'?' selected':''}>مخطط</option>
+       <option value="active"${p.col==='active'?' selected':''}>جاري</option>
+       <option value="done"${p.col==='done'?' selected':''}>منجز</option>
+     </select>`,
+    ()=>{p.title=$('#pTitle').value.trim();p.tech=$('#pTech').value.trim();p.col=$('#pCol').value; if(!p.title)return; save(); buildProjects(); buildOverview();});
+  return el;
+}
+$$('.droppable').forEach(col=>{
+  col.addEventListener('dragover',e=>e.preventDefault());
+  col.addEventListener('drop',e=>{const pid=e.dataTransfer.getData('text/plain');const proj=data.projects.find(x=>x.id===pid);if(proj){proj.col=col.id.replace('col-',''); save(); buildProjects(); buildOverview();}});
+});
+
+/* ================= ACTIVITY & ANALYTICS ================= */
+function buildActivity(){
+  const list=$('#activityList'); list.innerHTML='';
+  data.activity.forEach((t,i)=>{const el=document.createElement('div');el.className='activity-item';el.innerHTML=`<div class="row"><strong>#${i+1}</strong><button class="btn ghost" data-i="${i}">🗑</button></div><div>${esc(t)}</div>`;list.appendChild(el);});
+  list.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{data.activity.splice(+b.dataset.i,1); save(); buildActivity(); buildOverview(); buildAnalytics();});
+}
+$('#btnAddActivity').onclick=()=>{const t=prompt('أضف نشاطًا:');if(!t)return;data.activity.unshift(t); bumpWeekly(1); save(); buildActivity(); buildOverview(); buildAnalytics();};
+
+function buildAnalytics(){
+  hoursMonthly&&hoursMonthly.destroy();
+  hoursMonthly=new Chart($('#hoursMonthly'),{type:'bar',
+    data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],datasets:[{data:hoursFromActivity(),backgroundColor:grad()}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+  tracksRadar&&tracksRadar.destroy();
+  tracksRadar=new Chart($('#tracksRadar'),{type:'radar',
+    data:{labels:['Web','Design','AI','Data','Security'],datasets:[
+      {label:'هذا الشهر',data:[80,90,60,Math.min(60,(data.activity?.length||0)*2),10],borderColor:css('--vio'),backgroundColor:'rgba(138,91,255,.2)'},
+      {label:'السابق',data:[60,70,40,20,5],borderColor:css('--blue'),backgroundColor:'rgba(76,195,255,.2)'}]}});
+}
+
+/* ================= SETTINGS ================= */
+$('#applyBrand').onclick=()=>{
+  data.brand={vio:$('#c1').value, blue:$('#c2').value};
+  save(); applyBrandFromData(); buildOverview(); buildAnalytics();
+};
+$('#resetData').onclick=()=>{if(confirm('متأكدة؟')){data=JSON.parse(JSON.stringify(defaults)); save(); applyBrandFromData(); applyThemeFromData(); initAll();}};
+
+/* ================= INIT ================= */
+function initAll(){ setRoute(location.hash); buildOverview(); buildSkills(); buildTimeline(); buildGoals(); buildProjects(); buildActivity(); buildAnalytics(); }
+applyBrandFromData();
+applyThemeFromData(); /* ← يطبّق اللايت/دارك المحفوظ */
+initAll();
+</script>
+</body>
+</html>
